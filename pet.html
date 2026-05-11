@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <title>Huấn luyện Thú cưng AI - Reinforcement Learning</title>
+    <style>
+        body { font-family: sans-serif; background: #f0f2f5; display: flex; justify-content: center; padding: 20px; }
+        .card { background: white; padding: 25px; border-radius: 15px; box-shadow: 0 4px 15px rgba(0,0,0,0.1); width: 450px; text-align: center; }
+        .pet-screen { font-size: 80px; background: #eef2f3; height: 150px; display: flex; align-items: center; justify-content: center; border-radius: 10px; margin: 20px 0; border: 2px dashed #ccc; }
+        .btn-group { display: flex; justify-content: center; gap: 10px; margin: 10px 0; }
+        button { padding: 10px 15px; border: none; border-radius: 5px; cursor: pointer; font-weight: bold; transition: 0.2s; }
+        .btn-cmd { background: #2196F3; color: white; }
+        .btn-reward { background: #4CAF50; color: white; }
+        .btn-punish { background: #F44336; color: white; }
+        .stats { text-align: left; background: #f9f9f9; padding: 10px; border-radius: 5px; font-size: 14px; margin-top: 20px; }
+        .progress-bg { background: #ddd; height: 8px; border-radius: 4px; margin-top: 4px; }
+        .progress-fill { background: #4CAF50; height: 100%; border-radius: 4px; transition: width 0.3s; }
+    </style>
+</head>
+<body>
+
+<div class="card">
+    <h2>Huấn luyện Chó Lucky 🐕</h2>
+    <div id="status">Sẵn sàng nhận lệnh!</div>
+    
+    <div class="pet-screen" id="pet-display">🐕</div>
+
+    <p><strong>BƯỚC 1: RA LỆNH</strong></p>
+    <div class="btn-group">
+        <button class="btn-cmd" onclick="order('NGỒI')">Lệnh: NGỒI</button>
+        <button class="btn-cmd" onclick="order('NẰM')">Lệnh: NẰM</button>
+        <button class="btn-cmd" onclick="order('SỦA')">Lệnh: SỦA</button>
+    </div>
+
+    <p><strong>BƯỚC 2: PHẢN HỒI (Học tăng cường)</strong></p>
+    <div class="btn-group">
+        <button class="btn-reward" onclick="feedback(true)">👍 Thưởng</button>
+        <button class="btn-punish" onclick="feedback(false)">👎 Phạt</button>
+    </div>
+
+    <div class="stats">
+        <strong>Bộ não AI (Xác suất thực hiện đúng):</strong>
+        <div id="brain-data"></div>
+    </div>
+    <button style="margin-top:20px; background:#999; color:white" onclick="resetAI()">Xóa bộ nhớ AI</button>
+</div>
+
+<script>
+    // Khởi tạo trọng số (mỗi hành động có trọng số 1 = 33.3%)
+    let brain = {
+        'NGỒI': { 'NGỒI': 1, 'NẰM': 1, 'SỦA': 1 },
+        'NẰM': { 'NGỒI': 1, 'NẰM': 1, 'SỦA': 1 },
+        'SỦA': { 'NGỒI': 1, 'NẰM': 1, 'SỦA': 1 }
+    };
+
+    let currentOrder = null;
+    let currentAction = null;
+    const icons = { 'NGỒI': '🧎', 'NẰM': '🛌', 'SỦA': '📢', 'IDLE': '🐕' };
+
+    function order(cmd) {
+        currentOrder = cmd;
+        let options = brain[cmd];
+        let total = options['NGỒI'] + options['NẰM'] + options['SỦA'];
+        let r = Math.random() * total;
+        
+        if (r < options['NGỒI']) currentAction = 'NGỒI';
+        else if (r < options['NGỒI'] + options['NẰM']) currentAction = 'NẰM';
+        else currentAction = 'SỦA';
+
+        document.getElementById('pet-display').innerText = icons[currentAction];
+        document.getElementById('status').innerHTML = `Bạn bảo: <b>${cmd}</b> | Chó làm: <b>${currentAction}</b>`;
+        document.getElementById('status').style.color = (cmd === currentAction) ? "green" : "red";
+    }
+
+    function feedback(positive) {
+        if (!currentOrder) return alert("Hãy ra lệnh trước!");
+        
+        if (positive) {
+            brain[currentOrder][currentAction] += 2; // Tăng xác suất
+            document.getElementById('status').innerText = "Lucky đã ghi nhớ hành động này!";
+        } else {
+            brain[currentOrder][currentAction] = Math.max(0.1, brain[currentOrder][currentAction] - 1);
+            document.getElementById('status').innerText = "Lucky sẽ tránh làm việc này lần sau.";
+        }
+        updateStats();
+        setTimeout(() => { document.getElementById('pet-display').innerText = icons['IDLE']; }, 1000);
+    }
+
+    function updateStats() {
+        let html = '';
+        for (let cmd in brain) {
+            let total = brain[cmd]['NGỒI'] + brain[cmd]['NẰM'] + brain[cmd]['SỦA'];
+            let percent = Math.round((brain[cmd][cmd] / total) * 100);
+            html += `<div style="margin-top:8px">${cmd}: Làm đúng ${percent}% 
+                    <div class="progress-bg"><div class="progress-fill" style="width:${percent}%"></div></div></div>`;
+        }
+        document.getElementById('brain-data').innerHTML = html;
+    }
+
+    function resetAI() {
+        location.reload();
+    }
+
+    updateStats();
+</script>
+</body>
+</html>
